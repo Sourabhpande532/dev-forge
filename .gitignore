@@ -1,0 +1,14 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables (never commit real secrets!)
+.env
+server/.env
+client/.env
+
+# Production builds and logs
+client/dist/
+*.log
+.DS_Store

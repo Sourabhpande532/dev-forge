@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/*
+  EventHub Design Tokens & Base Polish
+  Palette strictly uses Slate + White + Teal (zero generic purple-blue gradients).
+*/
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+      Roboto, sans-serif;
+    background-color: #f8fafc; /* slate-50 */
+    color: #0f172a; /* slate-900 */
+  }
+}
