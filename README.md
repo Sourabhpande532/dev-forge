@@ -115,7 +115,7 @@ eventthub-fsp-practice/
 3. **Redux Toolkit Slices (`store/slices/`):**
    - `authSlice`: Handles login/register, `/api/auth/me` session re-hydration on refresh, and instant `toggleEventBookmark` updates across both Event Details and Dashboard.
    - `eventsSlice`: Manages public discovery, event detail fetching, and organizer event stats/archiving.
-   - `registrationsSlice`: Keeps `Register Now` ↔ `Withdraw Registration` and Organizer `Accept` / `Reject` attendee statuses synchronized without page reloads.
+   - `registrationsSlice`: Keeps `Register Now` ↔ `Withdraw Registration` and Organizer `Accept` / `Reject` attendee status synchronized without page reloads.
 
 ---
 
