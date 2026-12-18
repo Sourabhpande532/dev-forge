@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const http = require("dns");
+http.setServers(['8.8.8.8', '1.1.1.1'])
 
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
