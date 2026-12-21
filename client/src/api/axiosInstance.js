@@ -7,7 +7,10 @@ const TOKEN_STORAGE_KEY = "eventhub_token";
  * or sessionStorage (current browser tab session).
  */
 export function getStoredToken() {
-  return localStorage.getItem(TOKEN_STORAGE_KEY) || sessionStorage.getItem(TOKEN_STORAGE_KEY);
+  return (
+    localStorage.getItem(TOKEN_STORAGE_KEY) ||
+    sessionStorage.getItem(TOKEN_STORAGE_KEY)
+  );
 }
 
 /**
@@ -30,7 +33,10 @@ export function clearStoredToken() {
 /**
  * Extract a consistent human-readable error message from Axios error responses.
  */
-export function extractApiError(error, fallback = "Something went wrong. Please try again.") {
+export function extractApiError(
+  error,
+  fallback = "Something went wrong. Please try again.",
+) {
   return error?.response?.data?.message || error?.message || fallback;
 }
 
@@ -57,7 +63,7 @@ axiosInstance.interceptors.request.use(
     }
     return config;
   },
-  (error) => Promise.reject(error)
+  (error) => Promise.reject(error),
 );
 
 export default axiosInstance;

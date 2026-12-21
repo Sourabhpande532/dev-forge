@@ -1,25 +1,39 @@
 const mongoose = require("mongoose");
 
-/**
- * Connect the Express application to MongoDB using Mongoose.
- *
- * Interview Tip:
- * Keeping database connection logic isolated in `config/db.js` keeps
- * `server.js` focused on startup orchestration and lets tests pass custom
- * URIs cleanly without duplicating connection handling.
- */
+let cachedConnection = null;
+let connectionPromise = null;
+
 async function connectDatabase(mongoUri = process.env.MONGO_URI) {
   if (!mongoUri) {
     throw new Error("MONGO_URI is missing in environment configuration.");
   }
 
-  // Mongoose 8 enables strictQuery=true by default; setting it explicitly
-  // documents that unknown filter keys are stripped safely.
+  // Reuse an already-open Mongoose connection across Vercel warm invocations
+  if (mongoose.connection.readyState === 1 && cachedConnection) {
+    return cachedConnection;
+  }
+
   mongoose.set("strictQuery", true);
 
-  const connection = await mongoose.connect(mongoUri);
-  console.log(`MongoDB connected: ${connection.connection.host}/${connection.connection.name}`);
-  return connection;
+  // Share a single in-flight connection promise across parallel cold-start requests
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(mongoUri, {
+        serverSelectionTimeoutMS: 5000,
+      })
+      .then((conn) => {
+        cachedConnection = conn;
+        console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
+        return conn;
+      })
+      .catch((error) => {
+        // Reset so the next request can retry cleanly after a transient failure
+        connectionPromise = null;
+        throw error;
+      });
+  }
+
+  return connectionPromise;
 }
 
 module.exports = { connectDatabase };

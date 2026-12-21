@@ -1,8 +1,13 @@
 const express = require("express");
 const cors = require("cors");
-const http = require("dns");
-http.setServers(['8.8.8.8', '1.1.1.1'])
 
+// Only override DNS on local dev if needed — never override Vercel's container DNS
+if (!process.env.VERCEL && process.env.NODE_ENV !== "production") {
+  const dns = require("dns");
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
+
+const { connectDatabase } = require("./config/db");
 const authRoutes = require("./routes/authRoutes");
 const eventRoutes = require("./routes/eventRoutes");
 const registrationRoutes = require("./routes/registrationRoutes");
@@ -11,16 +16,13 @@ const { handleNotFound, handleServerError } = require("./middleware/errorMiddlew
 
 const app = express();
 
-/**
- * Explicit CORS Whitelist
- *
- * Interview Tip:
- * Instead of using `cors()` with a wide-open wildcard `*`, we explicitly define
- * trusted frontend origins (`CLIENT_URL` plus local Vite dev URLs) and allowed
- * methods/headers so browsers enforce origin security without preflight failures.
- */
+// Strip accidental trailing slash from CLIENT_URL (Origin headers never have one)
+const clientOrigin = process.env.CLIENT_URL
+  ? process.env.CLIENT_URL.trim().replace(/\/$/, "")
+  : null;
+
 const allowedOrigins = [
-  process.env.CLIENT_URL,
+  clientOrigin,
   "http://localhost:5173",
   "http://127.0.0.1:5173",
 ].filter(Boolean);
@@ -28,7 +30,6 @@ const allowedOrigins = [
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow requests without an Origin header (e.g. curl, Postman, server-to-server tests)
       if (!origin || allowedOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -40,12 +41,34 @@ app.use(
   })
 );
 
-// Parse incoming JSON request bodies cleanly
 app.use(express.json());
 
-// Quick liveness route for health checks
+// Quick root + liveness routes (respond immediately without waiting on DB)
+app.get("/", (_req, res) => {
+  res.status(200).json({ ok: true, service: "eventhub-api", health: "/api/health" });
+});
+
 app.get("/api/health", (_req, res) => {
-  res.status(200).json({ ok: true, service: "eventhub-api" });
+  res.status(200).json({
+    ok: true,
+    service: "eventhub-api",
+    hasMongoUri: Boolean(process.env.MONGO_URI),
+    dbState: require("mongoose").connection.readyState,
+  });
+});
+
+// Ensure MongoDB is connected before any database-backed API route runs (Vercel fix)
+app.use("/api", async (req, res, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (error) {
+    console.error("Database connection error:", error.message);
+    return res.status(500).json({
+      message: "Database connection failed.",
+      error: error.message,
+    });
+  }
 });
 
 // Mount MVC API routers

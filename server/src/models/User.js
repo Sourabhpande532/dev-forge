@@ -27,7 +27,10 @@ const userSchema = new mongoose.Schema(
       unique: true,
       lowercase: true,
       trim: true,
-      match: [EMAIL_REGEX, "Please provide a valid email address (e.g. name@domain.com)"],
+      match: [
+        EMAIL_REGEX,
+        "Please provide a valid email address (e.g. name@domain.com)",
+      ],
     },
     password: {
       type: String,
@@ -66,7 +69,7 @@ const userSchema = new mongoose.Schema(
         return ret;
       },
     },
-  }
+  },
 );
 
 // Hash plaintext passwords automatically before persisting changes
@@ -79,7 +82,9 @@ userSchema.pre("save", async function hashPasswordBeforeSave() {
 });
 
 // Compare incoming plaintext login password with the stored bcrypt hash
-userSchema.methods.comparePassword = async function comparePassword(candidatePassword) {
+userSchema.methods.comparePassword = async function comparePassword(
+  candidatePassword,
+) {
   return bcrypt.compare(candidatePassword, this.password);
 };
 

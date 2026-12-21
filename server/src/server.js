@@ -1,9 +1,8 @@
-const dotenv = require("dotenv");
+// Load `.env` FIRST so app.js reads CLIENT_URL, MONGO_URI, and JWT_SECRET properly
+require("dotenv").config();
+
 const app = require("./app");
 const { connectDatabase } = require("./config/db");
-
-// Load `.env` configuration before reading PORT, MONGO_URI, or JWT_SECRET
-dotenv.config();
 
 const PORT = process.env.PORT || 5000;
 
@@ -19,4 +18,9 @@ async function startServer() {
   }
 }
 
-startServer();
+// Only start an HTTP listener locally; on Vercel export `app` for serverless execution
+if (!process.env.VERCEL) {
+  startServer();
+}
+
+module.exports = app;

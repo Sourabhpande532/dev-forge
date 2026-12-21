@@ -56,7 +56,6 @@ function authorizeRole(...allowedRoles) {
         message: `Forbidden: Only ${allowedRoles.join(" or ")} accounts can access this action.`,
       });
     }
-
     return next();
   };
 }
