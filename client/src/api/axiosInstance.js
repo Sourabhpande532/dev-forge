@@ -3,6 +3,20 @@ import axios from "axios";
 const TOKEN_STORAGE_KEY = "eventhub_token";
 
 /**
+ * Normalize VITE_API_URL so trailing slashes never cause double-slashes (`//events`)
+ * and a root backend URL without `/api` still resolves to `/api`.
+ */
+export function resolveApiBaseUrl(rawUrl = import.meta.env.VITE_API_URL) {
+  const fallback = "http://localhost:5000/api";
+  if (!rawUrl || !String(rawUrl).trim()) {
+    return fallback;
+  }
+
+  const trimmed = String(rawUrl).trim().replace(/\/+$/, "");
+  return trimmed.endsWith("/api") ? trimmed : `${trimmed}/api`;
+}
+
+/**
  * Retrieve the JWT token from either localStorage ("Remember Me")
  * or sessionStorage (current browser tab session).
  */
@@ -48,7 +62,7 @@ export function extractApiError(
  * instead of repeating `{ headers: { Authorization: ... } }` in every component.
  */
 const axiosInstance = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: resolveApiBaseUrl(),
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",

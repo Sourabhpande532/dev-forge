@@ -1,4 +1,4 @@
-// Load `.env` FIRST so app.js reads CLIENT_URL, MONGO_URI, and JWT_SECRET properly
+// Load `.env` configuration FIRST before importing app/config so CORS and env checks see values
 require("dotenv").config();
 
 const app = require("./app");
@@ -18,7 +18,7 @@ async function startServer() {
   }
 }
 
-// Only start an HTTP listener locally; on Vercel export `app` for serverless execution
+// Only bind a local HTTP port when NOT running inside Vercel serverless runtime
 if (!process.env.VERCEL) {
   startServer();
 }

@@ -1,39 +1,58 @@
 const mongoose = require("mongoose");
 
-let cachedConnection = null;
-let connectionPromise = null;
+/**
+ * Global connection cache for serverless environments (e.g. Vercel).
+ * Reusing both the resolved connection and the in-flight connection promise
+ * prevents opening duplicate sockets on warm invocations or concurrent requests.
+ */
+const globalCache = globalThis.__eventhubMongoose || {
+  conn: null,
+  promise: null,
+};
+globalThis.__eventhubMongoose = globalCache;
 
-async function connectDatabase(mongoUri = process.env.MONGO_URI) {
+/**
+ * Connect the Express application to MongoDB using Mongoose.
+ *
+ * Interview Tip:
+ * Keeping database connection logic isolated in `config/db.js` with a shared
+ * in-flight promise ensures serverless functions connect before queries run
+ * without exhausting MongoDB Atlas connection limits.
+ */
+async function connectDatabase(mongoUri = process.env.MONGO_URI || process.env.MONGODB_URI) {
   if (!mongoUri) {
     throw new Error("MONGO_URI is missing in environment configuration.");
   }
 
-  // Reuse an already-open Mongoose connection across Vercel warm invocations
-  if (mongoose.connection.readyState === 1 && cachedConnection) {
-    return cachedConnection;
+  // Reuse existing healthy connection
+  if (globalCache.conn && mongoose.connection.readyState === 1) {
+    return globalCache.conn;
   }
 
+  // Mongoose 8 enables strictQuery=true by default; setting it explicitly
+  // documents that unknown filter keys are stripped safely.
   mongoose.set("strictQuery", true);
 
-  // Share a single in-flight connection promise across parallel cold-start requests
-  if (!connectionPromise) {
-    connectionPromise = mongoose
+  if (!globalCache.promise) {
+    globalCache.promise = mongoose
       .connect(mongoUri, {
         serverSelectionTimeoutMS: 5000,
       })
-      .then((conn) => {
-        cachedConnection = conn;
-        console.log(`MongoDB connected: ${conn.connection.host}/${conn.connection.name}`);
-        return conn;
+      .then((connection) => {
+        console.log(
+          `MongoDB connected: ${connection.connection.host}/${connection.connection.name}`
+        );
+        return connection;
       })
       .catch((error) => {
-        // Reset so the next request can retry cleanly after a transient failure
-        connectionPromise = null;
+        // Reset promise so subsequent requests can retry after transient errors
+        globalCache.promise = null;
         throw error;
       });
   }
 
-  return connectionPromise;
+  globalCache.conn = await globalCache.promise;
+  return globalCache.conn;
 }
 
 module.exports = { connectDatabase };
