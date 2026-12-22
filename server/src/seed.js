@@ -1,5 +1,13 @@
 const dotenv = require("dotenv");
 const mongoose = require("mongoose");
+
+// Local Windows networks sometimes block SRV DNS lookups for `mongodb+srv://`;
+// only override DNS locally, never in Vercel/production.
+if (!process.env.VERCEL && process.env.NODE_ENV !== "production") {
+  const dns = require("dns");
+  dns.setServers(["8.8.8.8", "1.1.1.1"]);
+}
+
 const { connectDatabase } = require("./config/db");
 const User = require("./models/User");
 const { Event } = require("./models/Event");
